@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Add Daily Task</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            max-width: 700px;
+            margin: 20px auto;
+            padding: 25px;
+            background: #f8f9fc;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #1e3c72;
+            margin-top: 0;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 10px;
+        }
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            gap: 15px;
+        }
+        .form-group {
+            flex: 1 1 calc(50% - 15px);
+            min-width: 250px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 0.9em;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1em;
+            background: white;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        select {
+            background: white;
+            cursor: pointer;
+        }
+        button {
+            background-color: #4a90e2;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #357abd;
+        }
+        button#clearBtn {
+            background-color: #95a5a6;
+        }
+        button#clearBtn:hover {
+            background-color: #7f8c8d;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 6px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .required:after {
+            content: " *";
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .hint {
+            font-size: 0.85em;
+            color: #6c757d;
+            margin-top: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h2>➕ Add New Task to Daily Work Report</h2>
+    <div id="loading" class="loading">Loading form data...</div>
+
+    <form id="taskForm" style="display: none;">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="sheet" class="required">Daily Sheet</label>
+                <select id="sheet" name="sheet" required></select>
+                <div class="hint">Today's sheet is selected by default</div>
+            </div>
+            <div class="form-group">
+                <label for="platform" class="required">Platform</label>
+                <select id="platform" name="platform" required></select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="assigned" class="required">Assigned To</label>
+                <select id="assigned" name="assigned" required></select>
+            </div>
+            <div class="form-group">
+                <label for="service" class="required">Service Name</label>
+                <select id="service" name="service" required></select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="pnr" class="required">PNR / Reference</label>
+                <input type="text" id="pnr" name="pnr" required placeholder="e.g., FLC2602180116">
+            </div>
+            <div class="form-group">
+                <label for="sector">Sector</label>
+                <input type="text" id="sector" name="sector" placeholder="e.g., DAC-CXR">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="email">Customer Email</label>
+                <input type="email" id="email" name="email" placeholder="customer@example.com">
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone</label>
+                <input type="tel" id="phone" name="phone" placeholder="e.g., 017xxxxxxxx">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="subject">Subject Line</label>
+                <textarea id="subject" name="subject" placeholder="Brief subject..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="tat">TAT</label>
+                <input type="text" id="tat" name="tat" placeholder="e.g., 03mins">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status"></select>
+            </div>
+            <div class="form-group">
+                <!-- Empty for layout balance -->
+            </div>
+        </div>
+
+        <div style="margin-top: 25px;">
+            <button type="submit">✅ Add Task</button>
+            <button type="button" id="clearBtn">🗑️ Clear Form</button>
+        </div>
+    </form>
+
+    <div id="message" class="message"></div>
+
+    <script>
+        // --- IMPORTANT: Replace with your actual Web App URL ---
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwsNTx1RORCNAkjyYsOhtdJVY1o-yf0WHMddZkgZoZDTJai6svnMq94gmcRYgMdn5hNIQ/exec'; // <-- PASTE YOUR URL HERE
+
+        const form = document.getElementById('taskForm');
+        const loading = document.getElementById('loading');
+        const messageDiv = document.getElementById('message');
+
+        // Load all dropdown data when the page loads
+        window.onload = function() {
+            fetch(`${SCRIPT_URL}?action=getDropdowns`)
+                .then(response => response.json())
+                .then(data => {
+                    populateDropdown('platform', data.platforms);
+                    populateDropdown('assigned', data.staff);
+                    populateDropdown('service', data.services);
+                    populateDropdown('status', data.statuses);
+                    populateDropdown('sheet', data.dailySheets, data.todaySheet);
+
+                    loading.style.display = 'none';
+                    form.style.display = 'block';
+                })
+                .catch(error => {
+                    showMessage('Error loading form data: ' + error.message, 'error');
+                    loading.textContent = 'Failed to load. Check console and Web App URL.';
+                });
+        };
+
+        function populateDropdown(elementId, options, defaultValue = '') {
+            const select = document.getElementById(elementId);
+            select.innerHTML = ''; // Clear existing
+
+            // Add a default blank option if needed (optional)
+            // const blankOption = document.createElement('option');
+            // blankOption.value = '';
+            // blankOption.textContent = '-- Select --';
+            // select.appendChild(blankOption);
+
+            options.forEach(optValue => {
+                const option = document.createElement('option');
+                option.value = optValue;
+                option.textContent = optValue;
+                select.appendChild(option);
+            });
+
+            if (defaultValue && options.includes(defaultValue)) {
+                select.value = defaultValue;
+            }
+        }
+
+        // Handle form submission
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Collect form data
+            const formData = new URLSearchParams();
+            formData.append('action', 'addTask');
+            formData.append('sheet', document.getElementById('sheet').value);
+            formData.append('platform', document.getElementById('platform').value);
+            formData.append('assigned', document.getElementById('assigned').value);
+            formData.append('service', document.getElementById('service').value);
+            formData.append('pnr', document.getElementById('pnr').value.trim());
+            formData.append('sector', document.getElementById('sector').value.trim());
+            formData.append('email', document.getElementById('email').value.trim());
+            formData.append('phone', document.getElementById('phone').value.trim());
+            formData.append('subject', document.getElementById('subject').value.trim());
+            formData.append('tat', document.getElementById('tat').value.trim());
+            formData.append('status', document.getElementById('status').value);
+
+            // Disable button to prevent double submission
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Adding...';
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    form.reset(); // Clear the form
+                    // Reset sheet to today's sheet (or keep the same)
+                    // The sheet dropdown value remains as it was.
+                } else {
+                    showMessage('Error: ' + result.error, 'error');
+                }
+            })
+            .catch(error => {
+                showMessage('Network error: ' + error.message, 'error');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '✅ Add Task';
+            });
+        });
+
+        // Clear form button
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            form.reset();
+            // Optionally reset sheet to today's sheet if needed
+            // This requires storing the todaySheet value from load
+        });
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = 'message ' + type;
+            messageDiv.style.display = 'block';
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
